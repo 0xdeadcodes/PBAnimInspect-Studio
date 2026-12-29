@@ -1,0 +1,665 @@
+<Window x:Class="PBAnimStudio.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="PBAnim Studio - PBInspect v5.6 Standalone 3D Viewer &amp; Editor"
+        Width="1366" Height="768" MinWidth="1120" MinHeight="640"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgBase}"
+        PreviewKeyDown="Window_PreviewKeyDown">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="46"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- HEADER BAR -->
+        <Border Grid.Row="0" Background="{StaticResource BgSurface}"
+                BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="0,0,0,1"
+                Padding="12,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Column="0" Text="PBAnim Studio"
+                           FontSize="15" FontWeight="Bold" Foreground="{StaticResource TextPrimary}"
+                           VerticalAlignment="Center" Margin="0,0,10,0"/>
+
+                <Border Grid.Column="1" Background="#0C3B5E" BorderBrush="#0284C7" BorderThickness="1"
+                        CornerRadius="4" Padding="9,4" VerticalAlignment="Center" Margin="0,0,12,0">
+                    <TextBlock Text="PBInspect v5.6 Standalone" FontSize="11.5" FontWeight="SemiBold"
+                               Foreground="#E0F2FE"/>
+                </Border>
+
+                <TextBlock Grid.Column="2" x:Name="TxtHeaderPath"
+                           Text="Belum ada file .pbanim dimuat"
+                           FontSize="11.5" Foreground="{StaticResource TextSecondary}"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
+
+                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                    <CheckBox x:Name="ChkSyncFinal" Content="Sync File final" IsChecked="True" Margin="0,0,12,0"
+                              ToolTip="Tulis salinan langsung ke folder File final (dengan backup .bak otomatis)"/>
+                    <Button x:Name="BtnOpenFile" Content="Buka .pbanim..." Style="{StaticResource StudioButton}"
+                            Margin="0,0,6,0" Click="BtnOpenFile_Click"/>
+                    <Button x:Name="BtnReload" Content="Muat Ulang" Style="{StaticResource StudioButton}"
+                            Margin="0,0,6,0" Click="BtnReload_Click"/>
+                    <Button x:Name="BtnSave" Content="Simpan .pbanim" Style="{StaticResource PrimaryButton}"
+                            Click="BtnSave_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- MAIN 3-COLUMN WORKSPACE -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="264" MinWidth="220" MaxWidth="360"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="292" MinWidth="260" MaxWidth="420"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- LEFT COLUMN: CLIP LIBRARY -->
+            <Border Grid.Column="0" Background="{StaticResource BgSurface}"
+                    BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="0,0,1,0"
+                    Padding="10">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" x:Name="TxtClipLibraryTitle" Text="Clip Library (0)"
+                               FontSize="12.5" FontWeight="Bold" Foreground="{StaticResource TextPrimary}"
+                               Margin="2,0,0,8"/>
+
+                    <ComboBox Grid.Row="1" x:Name="CmbSource" Style="{StaticResource DarkComboBox}"
+                              Margin="0,0,0,7" SelectionChanged="CmbSource_SelectionChanged">
+                        <ComboBoxItem Content="CS2 .pbanim Clips" IsSelected="True"/>
+                        <ComboBoxItem Content="PB .i3AnimPack (APF3)"/>
+                    </ComboBox>
+
+                    <TextBox Grid.Row="2" x:Name="TxtSearch" Style="{StaticResource DarkTextBox}"
+                             Margin="0,0,0,7" TextChanged="TxtSearch_TextChanged"
+                             ToolTip="Cari nama klip (AK-47, Karambit...)"/>
+
+                    <ComboBox Grid.Row="3" x:Name="CmbCategoryFilter" Style="{StaticResource DarkComboBox}"
+                              Margin="0,0,0,8" SelectionChanged="CmbCategoryFilter_SelectionChanged"/>
+
+                    <!-- Placeholder overlay for empty search box -->
+                    <TextBlock Grid.Row="2" x:Name="TxtSearchPlaceholder"
+                               Text="Cari nama klip (AK-47, Karambit...)"
+                               Foreground="{StaticResource TextMuted}" FontSize="11.5"
+                               Margin="9,0,0,7" VerticalAlignment="Center" IsHitTestVisible="False"/>
+
+                    <!-- Clip list & empty/error states -->
+                    <Border Grid.Row="4" Background="{StaticResource BgInput}"
+                            BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1"
+                            CornerRadius="5" Margin="0,0,0,9">
+                        <Grid>
+                            <ListBox x:Name="LstClips" Background="Transparent" BorderThickness="0"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     SelectionChanged="LstClips_SelectionChanged"
+                                     Padding="3">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                        <Setter Property="Margin" Value="0,0,0,4"/>
+                                        <Setter Property="Padding" Value="0"/>
+                                        <Setter Property="Cursor" Value="Hand"/>
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem">
+                                                    <Border x:Name="card" Background="{StaticResource BgCard}"
+                                                            BorderBrush="{StaticResource BorderBrushDark}"
+                                                            BorderThickness="1" CornerRadius="4" Padding="8,7">
+                                                        <ContentPresenter/>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="card" Property="Background" Value="{StaticResource BgHover}"/>
+                                                            <Setter TargetName="card" Property="BorderBrush" Value="#38BDF8"/>
+                                                        </Trigger>
+                                                        <Trigger Property="IsSelected" Value="True">
+                                                            <Setter TargetName="card" Property="Background" Value="#16304E"/>
+                                                            <Setter TargetName="card" Property="BorderBrush" Value="#38BDF8"/>
+                                                        </Trigger>
+                                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                                            <Setter TargetName="card" Property="BorderBrush" Value="#FFFFFF"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding TitleLine}" FontSize="11.5" FontWeight="SemiBold"
+                                                       Foreground="{StaticResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding MetaLine}" FontSize="10.5"
+                                                       Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <TextBlock x:Name="TxtEmptyClips"
+                                       Text="Tidak ada klip yang cocok dengan filter."
+                                       Foreground="{StaticResource TextMuted}" FontSize="11.5"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       TextWrapping="Wrap" TextAlignment="Center" Margin="16"
+                                       Visibility="Collapsed"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- Bottom 2x2 action grid -->
+                    <Grid Grid.Row="5">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="6"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="6"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Button Grid.Row="0" Grid.Column="0" x:Name="BtnDuplicate" Content="+ Duplicate"
+                                Style="{StaticResource StudioButton}" Click="BtnDuplicate_Click"/>
+                        <Button Grid.Row="0" Grid.Column="2" x:Name="BtnImportJson" Content="Import JSON"
+                                Style="{StaticResource StudioButton}" Click="BtnImportJson_Click"/>
+                        <Button Grid.Row="2" Grid.Column="0" x:Name="BtnExportJson" Content="Export JSON"
+                                Style="{StaticResource StudioButton}" Click="BtnExportJson_Click"/>
+                        <Button Grid.Row="2" Grid.Column="2" x:Name="BtnDelete" Content="Delete"
+                                Style="{StaticResource DangerButton}" Click="BtnDelete_Click"/>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- CENTER COLUMN: 3D VIEWPORT + PLAYBACK + CURVE GRAPH -->
+            <Grid Grid.Column="1" Background="{StaticResource BgBase}" Margin="8,8,8,6">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="132"/>
+                </Grid.RowDefinitions>
+
+                <!-- Viewport toolbar -->
+                <WrapPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,7">
+                    <Button x:Name="BtnCam1pv" Content="1PV Camera" Style="{StaticResource PrimaryButton}"
+                            Margin="0,0,5,4" Padding="10,4" Click="BtnCam1pv_Click"/>
+                    <Button x:Name="BtnCamOrbit" Content="Orbit 3D (Drag/Zoom)" Style="{StaticResource StudioButton}"
+                            Margin="0,0,5,4" Padding="10,4" Click="BtnCamOrbit_Click"/>
+                    <Button x:Name="BtnResetView" Content="Reset View" Style="{StaticResource StudioButton}"
+                            Margin="0,0,10,4" Padding="10,4" Click="BtnResetView_Click"/>
+                    <CheckBox x:Name="ChkSkeletonRig" Content="Skeleton Rig" IsChecked="True" Margin="0,0,10,4"
+                              Checked="ViewportToggle_Changed" Unchecked="ViewportToggle_Changed"/>
+                    <CheckBox x:Name="ChkSupportArm" Content="Support Arm" IsChecked="True" Margin="0,0,10,4"
+                              Checked="ViewportToggle_Changed" Unchecked="ViewportToggle_Changed"/>
+                    <CheckBox x:Name="ChkWeaponSpin" Content="Weapon Spin" IsChecked="True" Margin="0,0,10,4"
+                              Checked="ViewportToggle_Changed" Unchecked="ViewportToggle_Changed"/>
+                    <CheckBox x:Name="ChkLowerSupportArm" Content="LowerSupportArm" IsChecked="False" Margin="0,0,10,4"
+                              Checked="ViewportToggle_Changed" Unchecked="ViewportToggle_Changed"/>
+                    <CheckBox x:Name="ChkRetarget" Content="v5.6 Retarget" IsChecked="True" Margin="0,0,10,4"
+                              Checked="ViewportToggle_Changed" Unchecked="ViewportToggle_Changed"/>
+                    <CheckBox x:Name="ChkPb56Bones" Content="PB 56B" IsChecked="False" Margin="0,0,10,4"
+                              ToolTip="Tampilkan skeleton 56-bone 1PV asli dari Chara_SWAT_Male.i3Pack"
+                              Checked="ViewportToggle_Changed" Unchecked="ViewportToggle_Changed"/>
+                    <CheckBox x:Name="ChkMagCheck" Content="Mag [J]" IsChecked="False" Margin="0,0,4,4"
+                              ToolTip="Preview animasi cabut magazin untuk senjata kompatibel"
+                              Checked="ViewportToggle_Changed" Unchecked="ViewportToggle_Changed"/>
+                </WrapPanel>
+
+                <!-- 3D Viewport Surface -->
+                <Border Grid.Row="1" x:Name="ViewportHost" Background="#070B13"
+                        BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1"
+                        CornerRadius="6" ClipToBounds="True">
+                    <Grid>
+                        <Viewport3D x:Name="MainViewport"/>
+
+                        <!-- Top-left HUD telemetry overlay -->
+                        <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10"
+                                Background="#B80E1624" BorderBrush="#334766" BorderThickness="1"
+                                CornerRadius="5" Padding="10,7" IsHitTestVisible="False">
+                            <StackPanel>
+                                <TextBlock x:Name="TxtHudTitle" Text="Pilih klip untuk memulai"
+                                           FontSize="12" FontWeight="Bold" Foreground="{StaticResource TextPrimary}"/>
+                                <TextBlock x:Name="TxtHudLine1" Text="R-Euler: P=0.0° Y=0.0° R=0.0° | Grip=0.00"
+                                           FontFamily="Consolas" FontSize="11" Foreground="#CBD5E1" Margin="0,2,0,0"/>
+                                <TextBlock x:Name="TxtHudLine2" Text="Spin R=0.0° | Spin L=0.0°"
+                                           FontFamily="Consolas" FontSize="11" Foreground="#94A3B8" Margin="0,1,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Loading / error overlay -->
+                        <Border x:Name="ViewportNotice" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                Background="#D90F1624" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1"
+                                CornerRadius="6" Padding="16,10" Visibility="Collapsed">
+                            <TextBlock x:Name="TxtViewportNotice" Text="" Foreground="{StaticResource TextPrimary}" FontSize="12"/>
+                        </Border>
+
+                        <!-- Bottom hint strip -->
+                        <Border VerticalAlignment="Bottom" Background="#CC0A101B"
+                                BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="0,1,0,0"
+                                Padding="10,4" IsHitTestVisible="False">
+                            <TextBlock Text="Drag = Orbit (mode Orbit) | Shift+Drag = Geser | Scroll = Zoom | Space = Play/Pause | Panah Kiri/Kanan = Step"
+                                       FontSize="10.5" Foreground="{StaticResource TextSecondary}"/>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- Playback controls -->
+                <Grid Grid.Row="2" Margin="0,7,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="BtnPlayPause" Content="Play" Width="62" Style="{StaticResource PrimaryButton}"
+                                Margin="0,0,5,0" Click="BtnPlayPause_Click"/>
+                        <Button x:Name="BtnStepPrev" Content="&lt;&lt;" Width="34" Style="{StaticResource StudioButton}"
+                                Margin="0,0,5,0" Padding="4,4" Click="BtnStepPrev_Click" ToolTip="Frame sebelumnya"/>
+                        <Button x:Name="BtnStepNext" Content="&gt;&gt;" Width="34" Style="{StaticResource StudioButton}"
+                                Margin="0,0,10,0" Padding="4,4" Click="BtnStepNext_Click" ToolTip="Frame berikutnya"/>
+                        <CheckBox x:Name="ChkLoopWindow" Content="Loop Window [V Hold]" IsChecked="False"
+                                  Margin="0,0,12,0" Checked="ChkLoopWindow_Changed" Unchecked="ChkLoopWindow_Changed"/>
+                        <TextBlock x:Name="TxtFrameReadout" Text="Frame 0 / 0 | 0.000s (0%)"
+                                   FontFamily="Consolas" FontSize="11.5" Foreground="{StaticResource AccentBlueBright}"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Speed:" Foreground="{StaticResource TextSecondary}" FontSize="11.5"
+                                   VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <ComboBox x:Name="CmbSpeed" Width="76" Style="{StaticResource DarkComboBox}"
+                                  SelectionChanged="CmbSpeed_SelectionChanged">
+                            <ComboBoxItem Content="0.25x" Tag="0.25"/>
+                            <ComboBoxItem Content="0.50x" Tag="0.5"/>
+                            <ComboBoxItem Content="0.75x" Tag="0.75"/>
+                            <ComboBoxItem Content="1.00x" Tag="1.0" IsSelected="True"/>
+                            <ComboBoxItem Content="1.50x" Tag="1.5"/>
+                            <ComboBoxItem Content="2.00x" Tag="2.0"/>
+                        </ComboBox>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Frame Scrubber -->
+                <Slider Grid.Row="3" x:Name="SldTimeline" Style="{StaticResource CompactSlider}"
+                        Minimum="0" Maximum="100" Value="0" Margin="0,0,0,6"
+                        ValueChanged="SldTimeline_ValueChanged"/>
+
+                <!-- Curve Graph -->
+                <Border Grid.Row="4" Background="#070B13"
+                        BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1"
+                        CornerRadius="5" ClipToBounds="True">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="22"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="8,3,8,0" VerticalAlignment="Center">
+                            <TextBlock Text="&#x25CF; Right Pitch" Foreground="#F87171" FontSize="10.5" Margin="0,0,12,0"/>
+                            <TextBlock Text="&#x25CF; Right Yaw" Foreground="#34D399" FontSize="10.5" Margin="0,0,12,0"/>
+                            <TextBlock Text="&#x25CF; Right Roll" Foreground="#38BDF8" FontSize="10.5" Margin="0,0,12,0"/>
+                            <TextBlock Text="&#x25CF; Weapon Spin Deg" Foreground="#FBBF24" FontSize="10.5" Margin="0,0,12,0"/>
+                            <TextBlock Text="&#x25CF; Grip Weight" Foreground="#C084FC" FontSize="10.5"/>
+                        </StackPanel>
+
+                        <Canvas Grid.Row="1" x:Name="CurveCanvas" Background="Transparent"
+                                ClipToBounds="True" SizeChanged="CurveCanvas_SizeChanged"
+                                MouseLeftButtonDown="CurveCanvas_MouseDown"
+                                MouseMove="CurveCanvas_MouseMove"
+                                MouseLeftButtonUp="CurveCanvas_MouseUp"
+                                Cursor="SizeWE"/>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- RIGHT COLUMN: INSPECTOR / INI / VALIDATOR / BONES -->
+            <Border Grid.Column="2" Background="{StaticResource BgSurface}"
+                    BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1,0,0,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="32"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Compact tab switcher -->
+                    <Border Grid.Row="0" Background="#0B111C"
+                            BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="0,0,0,1">
+                        <UniformGrid Columns="4">
+                            <Button x:Name="TabBtnInspector" Content="Inspector" Tag="0" Style="{StaticResource PrimaryButton}"
+                                    BorderThickness="0" Padding="4,2" MinHeight="31" FontSize="11" Click="RightTab_Click"/>
+                            <Button x:Name="TabBtnIni" Content="INI/Log" Tag="1" Style="{StaticResource StudioButton}"
+                                    Background="Transparent" BorderThickness="0" Padding="4,2" MinHeight="31" FontSize="11" Click="RightTab_Click"/>
+                            <Button x:Name="TabBtnValidator" Content="Validator" Tag="2" Style="{StaticResource StudioButton}"
+                                    Background="Transparent" BorderThickness="0" Padding="4,2" MinHeight="31" FontSize="11" Click="RightTab_Click"/>
+                            <Button x:Name="TabBtnBones" Content="Bones" Tag="3" Style="{StaticResource StudioButton}"
+                                    Background="Transparent" BorderThickness="0" Padding="4,2" MinHeight="31" FontSize="11" Click="RightTab_Click"/>
+                        </UniformGrid>
+                    </Border>
+
+                    <!-- PANEL 0: INSPECTOR (Exact reference layout) -->
+                    <ScrollViewer Grid.Row="1" x:Name="PanelInspector" VerticalScrollBarVisibility="Auto" Padding="10,8">
+                        <StackPanel>
+                            <!-- Clip name & category (compact) -->
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="6"/>
+                                    <ColumnDefinition Width="108"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox Grid.Column="0" x:Name="TxtClipName" Style="{StaticResource DarkTextBox}"
+                                         FontSize="11" ToolTip="Nama klip (maks 63 karakter ASCII)"/>
+                                <ComboBox Grid.Column="2" x:Name="CmbClipCategory" Style="{StaticResource DarkComboBox}"
+                                          FontSize="11" MinHeight="26"/>
+                            </Grid>
+
+                            <!-- Duration / LoopStart / LoopEnd -->
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="6"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="6"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Duration (s)" FontSize="9.5" Foreground="{StaticResource TextMuted}" Margin="1,0,0,2"/>
+                                    <TextBox x:Name="TxtDuration" Style="{StaticResource DarkTextBox}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="LoopStart" FontSize="9.5" Foreground="{StaticResource TextMuted}" Margin="1,0,0,2"/>
+                                    <TextBox x:Name="TxtLoopStart" Style="{StaticResource DarkTextBox}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="4">
+                                    <TextBlock Text="LoopEnd" FontSize="9.5" Foreground="{StaticResource TextMuted}" Margin="1,0,0,2"/>
+                                    <TextBox x:Name="TxtLoopEnd" Style="{StaticResource DarkTextBox}"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- 2x2 Flags -->
+                            <UniformGrid Columns="2" Margin="0,0,0,8">
+                                <CheckBox x:Name="ChkFlagRare" Content="Rare" Margin="0,0,0,5"/>
+                                <CheckBox x:Name="ChkFlag2H" Content="2-Handed" Margin="0,0,0,5"/>
+                                <CheckBox x:Name="ChkFlagDual" Content="Dual Sync"/>
+                                <CheckBox x:Name="ChkFlagButterfly" Content="Butterfly Hinge"/>
+                            </UniformGrid>
+
+                            <Button x:Name="BtnApplyMeta" Content="Terapkan Metadata Klip"
+                                    Style="{StaticResource PrimaryButton}" Margin="0,0,0,12"
+                                    Click="BtnApplyMeta_Click"/>
+
+                            <!-- DSP Transform -->
+                            <TextBlock Text="TRANSFORMASI FRAME (DSP)" FontSize="11" FontWeight="Bold"
+                                       Foreground="{StaticResource AccentBlueBright}" Margin="0,0,0,6"/>
+
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="6"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="6"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Rot Scale" FontSize="10.5" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,2"/>
+                                    <TextBox x:Name="TxtRotScale" Text="1,00" Style="{StaticResource DarkTextBox}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Pos Scale" FontSize="10.5" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,2"/>
+                                    <TextBox x:Name="TxtPosScale" Text="0,95" Style="{StaticResource DarkTextBox}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="4">
+                                    <TextBlock Text="Finger Delta" FontSize="10.5" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,2"/>
+                                    <TextBox x:Name="TxtFingerDelta" Text="0" Style="{StaticResource DarkTextBox}"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <CheckBox Grid.Column="0" x:Name="ChkMirrorX" Content="Mirror X"/>
+                                <CheckBox Grid.Column="1" x:Name="ChkSmoothEase" Content="Smooth Ease In/Out"/>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="6"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Button Grid.Column="0" x:Name="BtnApplyTransform" Content="Terapkan Transform"
+                                        Style="{StaticResource StudioButton}" Click="BtnApplyTransform_Click"/>
+                                <Button Grid.Column="2" x:Name="BtnUndoTransform" Content="Undo Transform"
+                                        Style="{StaticResource StudioButton}" IsEnabled="False" Click="BtnUndoTransform_Click"/>
+                            </Grid>
+
+                            <!-- Pose copy/paste + redo row -->
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="4"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="4"/>
+                                    <ColumnDefinition Width="52"/>
+                                </Grid.ColumnDefinitions>
+                                <Button Grid.Column="0" x:Name="BtnCopyPose" Content="Copy Pose" Style="{StaticResource StudioButton}"
+                                        Padding="4,3" MinHeight="24" FontSize="10.5" Click="BtnCopyPose_Click"/>
+                                <Button Grid.Column="2" x:Name="BtnPastePose" Content="Paste Pose" Style="{StaticResource StudioButton}"
+                                        Padding="4,3" MinHeight="24" FontSize="10.5" Click="BtnPastePose_Click"/>
+                                <Button Grid.Column="4" x:Name="BtnRedo" Content="Redo" Style="{StaticResource StudioButton}"
+                                        Padding="4,3" MinHeight="24" FontSize="10.5" IsEnabled="False" Click="BtnRedo_Click"/>
+                            </Grid>
+
+                            <!-- Live Blender TCP bridge (127.0.0.1:9876) -->
+                            <Border Background="#090F19" BorderBrush="{StaticResource BorderBrushDark}"
+                                    BorderThickness="1" CornerRadius="5" Padding="7,6" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,5">
+                                        <TextBlock Text="BLENDER LIVE (:9876)" FontSize="10" FontWeight="Bold"
+                                                   Foreground="{StaticResource AccentBlueBright}" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="TxtBlenderStatus" Text="Siap" FontSize="10"
+                                                   Foreground="{StaticResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="48"/>
+                                            <ColumnDefinition Width="4"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="4"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Button Grid.Column="0" x:Name="BtnBlenderPing" Content="Ping" Style="{StaticResource StudioButton}"
+                                                Padding="4,2" MinHeight="24" FontSize="10.5" Click="BtnBlenderPing_Click"/>
+                                        <Button Grid.Column="2" x:Name="BtnBlenderSend" Content="Kirim Klip" Style="{StaticResource StudioButton}"
+                                                Padding="4,2" MinHeight="24" FontSize="10.5" Click="BtnBlenderSend_Click"/>
+                                        <Button Grid.Column="4" x:Name="BtnBlenderPull" Content="Tarik Hasil" Style="{StaticResource StudioButton}"
+                                                Padding="4,2" MinHeight="24" FontSize="10.5" Click="BtnBlenderPull_Click"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Live telemetry readout -->
+                            <TextBlock Text="TELEMETRI FRAME AKTIF" FontSize="11" FontWeight="Bold"
+                                       Foreground="{StaticResource AccentBlueBright}" Margin="0,0,0,5"/>
+                            <Border Background="#090F19" BorderBrush="{StaticResource BorderBrushDark}"
+                                    BorderThickness="1" CornerRadius="5" Padding="9,7" Margin="0,0,0,10">
+                                <TextBlock x:Name="TxtTelemetry" FontFamily="Consolas" FontSize="10.5"
+                                           Foreground="#E2E8F0" LineHeight="15"
+                                           Text="R Pos  : (0.000, 0.000, 0.000)&#x0a;R EUL  : (0.0°, 0.0°, 0.0°)&#x0a;L Pos  : (0.000, 0.000, 0.000)&#x0a;L EUL  : (0.0°, 0.0°, 0.0°)&#x0a;R Spin : 0.0° | L Spin: 0.0°"/>
+                            </Border>
+
+                            <!-- Interactive Finger Curls & Butterfly Hinges -->
+                            <TextBlock Text="Finger Curls (10 Jari) &amp; Butterfly Hinges" FontSize="11"
+                                       FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,6"/>
+                            <StackPanel x:Name="PanelSliders"/>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- PANEL 1: PBInspect.ini & Live Log Viewer -->
+                    <ScrollViewer Grid.Row="1" x:Name="PanelIni" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="10">
+                        <StackPanel>
+                            <TextBlock Text="KONFIGURASI PBInspect.ini" FontSize="11" FontWeight="Bold"
+                                       Foreground="{StaticResource AccentBlueBright}" Margin="0,0,0,8"/>
+
+                            <UniformGrid Columns="3" Margin="0,0,0,8">
+                                <StackPanel Margin="0,0,4,0">
+                                    <TextBlock Text="InspectKey" FontSize="10" Foreground="{StaticResource TextSecondary}"/>
+                                    <TextBox x:Name="TxtIniInspectKey" Style="{StaticResource DarkTextBox}"/>
+                                </StackPanel>
+                                <StackPanel Margin="2,0,2,0">
+                                    <TextBlock Text="CycleKey" FontSize="10" Foreground="{StaticResource TextSecondary}"/>
+                                    <TextBox x:Name="TxtIniCycleKey" Style="{StaticResource DarkTextBox}"/>
+                                </StackPanel>
+                                <StackPanel Margin="4,0,0,0">
+                                    <TextBlock Text="MagCheckKey" FontSize="10" Foreground="{StaticResource TextSecondary}"/>
+                                    <TextBox x:Name="TxtIniMagKey" Style="{StaticResource DarkTextBox}"/>
+                                </StackPanel>
+                            </UniformGrid>
+
+                            <UniformGrid Columns="2" Margin="0,0,0,8">
+                                <StackPanel Margin="0,0,4,0">
+                                    <TextBlock Text="SpeedScale (0.25-3.0)" FontSize="10" Foreground="{StaticResource TextSecondary}"/>
+                                    <TextBox x:Name="TxtIniSpeed" Style="{StaticResource DarkTextBox}"/>
+                                </StackPanel>
+                                <StackPanel Margin="4,0,0,0">
+                                    <TextBlock Text="IntensityScale (0.2-2.0)" FontSize="10" Foreground="{StaticResource TextSecondary}"/>
+                                    <TextBox x:Name="TxtIniIntensity" Style="{StaticResource DarkTextBox}"/>
+                                </StackPanel>
+                            </UniformGrid>
+
+                            <UniformGrid Columns="2" Margin="0,0,0,10">
+                                <CheckBox x:Name="ChkIniAllowMove" Content="AllowWhileMoving" Margin="0,0,0,5"/>
+                                <CheckBox x:Name="ChkIniUseCS2" Content="UseCS2Clips" Margin="0,0,0,5"/>
+                                <CheckBox x:Name="ChkIniSpin" Content="EnableWeaponSpin" Margin="0,0,0,5"/>
+                                <CheckBox x:Name="ChkIniLowerArm" Content="LowerSupportArm" Margin="0,0,0,5"/>
+                                <CheckBox x:Name="ChkIniInvP" Content="InvertPitch" Margin="0,0,0,5"/>
+                                <CheckBox x:Name="ChkIniInvY" Content="InvertYaw" Margin="0,0,0,5"/>
+                                <CheckBox x:Name="ChkIniInvR" Content="InvertRoll" Margin="0,0,0,5"/>
+                                <CheckBox x:Name="ChkIniDebugLog" Content="DebugLog" Margin="0,0,0,5"/>
+                            </UniformGrid>
+
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="6"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Button Grid.Column="0" x:Name="BtnLoadIni" Content="Muat INI" Style="{StaticResource StudioButton}" Click="BtnLoadIni_Click"/>
+                                <Button Grid.Column="2" x:Name="BtnSaveIni" Content="Simpan INI" Style="{StaticResource PrimaryButton}" Click="BtnSaveIni_Click"/>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,6">
+                                <TextBlock Text="PBInspect.log (Telemetry F8 / F9)" FontSize="11" FontWeight="Bold"
+                                           Foreground="{StaticResource AccentBlueBright}" VerticalAlignment="Center"/>
+                                <Button Content="Refresh" Style="{StaticResource StudioButton}" HorizontalAlignment="Right"
+                                        Padding="8,2" MinHeight="22" FontSize="10.5" Click="BtnRefreshLog_Click"/>
+                            </Grid>
+                            <TextBox x:Name="TxtLogViewer" Style="{StaticResource DarkTextBox}"
+                                     IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                     FontFamily="Consolas" FontSize="10" Height="280"
+                                     VerticalContentAlignment="Top" AcceptsReturn="True"
+                                     Text="File PBInspect.log belum ditemukan di folder File final."/>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- PANEL 2: VALIDATOR & SHA-256 ROUND-TRIP -->
+                    <Grid Grid.Row="1" x:Name="PanelValidator" Visibility="Collapsed" Margin="10">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <UniformGrid Grid.Row="0" Columns="2" Margin="0,0,0,8">
+                            <Button x:Name="BtnRunValidate" Content="Validasi Klip" Style="{StaticResource PrimaryButton}"
+                                    Margin="0,0,4,0" Click="BtnRunValidate_Click"/>
+                            <Button x:Name="BtnVerifySha" Content="SHA-256 Round-Trip" Style="{StaticResource StudioButton}"
+                                    Margin="4,0,0,0" Click="BtnVerifySha_Click"/>
+                        </UniformGrid>
+
+                        <Border Grid.Row="1" Background="#090F19" BorderBrush="{StaticResource BorderBrushDark}"
+                                BorderThickness="1" CornerRadius="4" Padding="8,6" Margin="0,0,0,8">
+                            <TextBlock x:Name="TxtValidatorSummary" Text="Klik Validasi Klip atau SHA-256 Round-Trip untuk memeriksa file aktif."
+                                       Foreground="{StaticResource TextSecondary}" FontSize="11" TextWrapping="Wrap"/>
+                        </Border>
+
+                        <ListBox Grid.Row="2" x:Name="LstValidation" Background="#090F19"
+                                 BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1"
+                                 MouseDoubleClick="LstValidation_MouseDoubleClick">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Padding="6,5" BorderBrush="#1E293B" BorderThickness="0,0,0,1">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Header}" FontSize="11" FontWeight="SemiBold"
+                                                       Foreground="{Binding Brush}"/>
+                                            <TextBlock Text="{Binding Message}" FontSize="10.5"
+                                                       Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Grid>
+
+                    <!-- PANEL 3: WEAPON BONES & MAG CHECK MAPPER -->
+                    <Grid Grid.Row="1" x:Name="PanelBones" Visibility="Collapsed" Margin="10">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="6"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox Grid.Column="0" x:Name="TxtBoneSearch" Style="{StaticResource DarkTextBox}"
+                                     ToolTip="Filter nama pack senjata (mis. AUG, Butterfly, Karambit, Bow)"/>
+                            <Button Grid.Column="2" x:Name="BtnScanBones" Content="Scan Pack"
+                                    Style="{StaticResource PrimaryButton}" Click="BtnScanBones_Click"/>
+                        </Grid>
+
+                        <TextBlock Grid.Row="1" x:Name="TxtBoneSummary"
+                                   Text="Scanner mendeteksi 5 pola tulang magazin Zepetto termasuk 'MagazineAnimatonDummy'."
+                                   FontSize="10.5" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+
+                        <ListBox Grid.Row="2" x:Name="LstWeaponBones" Background="#090F19"
+                                 BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Padding="6,5" BorderBrush="#1E293B" BorderThickness="0,0,0,1">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding FileName}" FontSize="11" FontWeight="SemiBold"
+                                                       Foreground="{StaticResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Detail}" FontSize="10" FontFamily="Consolas"
+                                                       Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>
